@@ -25,13 +25,13 @@ jobs:
         os: [ubuntu-latest] # macos-10.15, windows-2019, macOS-14
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Julia Setup
-        uses: julia-actions/setup-julia@v2
+        uses: julia-actions/setup-julia@v3
         with:
           version: ${{ matrix.julia }}
       - name: Cache
-        uses: julia-actions/cache@v2
+        uses: julia-actions/cache@v3
         with:
           cache-compiled: "true"
       - name: Build
@@ -43,7 +43,7 @@ jobs:
       - name: Coverage Process
         uses: julia-actions/julia-processcoverage@v1
       - name: Coverage Upload
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@v7
         with:
           file: lcov.info
           token: ${{ secrets.CODECOV_TOKEN }}
