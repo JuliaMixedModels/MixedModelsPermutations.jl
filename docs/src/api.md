@@ -35,6 +35,12 @@ MixedModelsPermutations.permute!
 ```@docs
 permutationtest
 ```
+## Residuals
+```@docs
+model_residuals
+residuals_from_blups
+```
+
 ## Scale Inflation
 ```@docs
 MixedModelsPermutations.inflation_factor

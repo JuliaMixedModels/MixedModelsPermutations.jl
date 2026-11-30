@@ -1,5 +1,6 @@
 using DataFrames
 using MixedModels
+using MixedModelsDatasets
 using MixedModelsPermutations
 using StableRNGs
 using Test
@@ -7,7 +8,7 @@ using Test
 # TODO: add in model cache for the sleepstudy model
 isdefined(@__MODULE__, :io) || const io = IOBuffer()
 
-sleepstudy = MixedModels.dataset(:sleepstudy)
+sleepstudy = MixedModelsDatasets.dataset(:sleepstudy)
 m1 = fit(MixedModel, @formula(reaction ~ 1 + days + (1 + days | subj)), sleepstudy;
          progress=false)
 
@@ -23,5 +24,7 @@ m1 = fit(MixedModel, @formula(reaction ~ 1 + days + (1 + days | subj)), sleepstu
 end
 
 @testset "residuals" begin
-    @test residuals(m1) ≈ residuals(m1, ranef(m1))
+    @test residuals(m1) ≈ model_residuals(m1, ranef(m1))
+    @test residuals(m1) ≈ MixedModelsPermutations.residuals_from_blups(m1, ranef(m1))
+    @test !hasmethod(residuals, Tuple{LinearMixedModel,Vector})
 end

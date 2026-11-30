@@ -9,7 +9,7 @@ using Statistics
                 β=zeros(length(coef(morig))),
                 residual_permutation=:signflip,
                 blup_method=ranef,
-                residual_method=residuals,
+                residual_method=model_residuals,
                 inflation_method=inflation_factor)
 
 Perform `nsamp` permutation replication fits of `m`, returning a `MixedModelPermutation`.
@@ -84,7 +84,7 @@ function permutation(rng::AbstractRNG,
                      progress=true,
                      β::AbstractVector{T}=zeros(T, length(coef(morig))),
                      residual_permutation=:signflip,
-                     residual_method=residuals,
+                     residual_method=model_residuals,
                      blup_method=ranef,
                      inflation_method=inflation_factor,) where {T}
     # XXX instead of straight zeros,
@@ -113,7 +113,7 @@ function permutation(rng::AbstractRNG,
     return MixedModelPermutation(samp,
                                  deepcopy(morig.λ),
                                  getfield.(morig.reterms, :inds),
-                                 copy(morig.optsum.lowerbd),
+                                 T.(MixedModels.lowerbd(morig)),
                                  NamedTuple{Symbol.(fnames(morig))}(map(t -> (t.cnames...,),
                                                                         morig.reterms)))
 end
@@ -134,7 +134,7 @@ end
     permute!([rng::AbstractRNG,] model::LinearMixedModel;
              β=zeros(length(coef(model))),
              blups=ranef(model),
-             resids=residuals(model,blups),
+             resids=model_residuals(model, blups),
              residual_permutation=:signflip,
              scalings=inflation_factor(model))
 
@@ -202,7 +202,7 @@ https://doi.org/10.1016/j.neuroimage.2014.01.060
 function permute!(rng::AbstractRNG, model::LinearMixedModel{T};
                   β::AbstractVector{T}=zeros(T, length(coef(model))),
                   blups=ranef(model),
-                  resids=residuals(model, blups),
+                  resids=model_residuals(model, blups),
                   residual_permutation=:signflip,
                   scalings=inflation_factor(model)) where {T}
     reterms = model.reterms

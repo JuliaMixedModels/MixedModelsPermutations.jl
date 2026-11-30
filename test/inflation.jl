@@ -1,5 +1,6 @@
 using LinearAlgebra
 using MixedModels
+using MixedModelsDatasets
 using MixedModelsPermutations
 using MixedModelsPermutations: inflation_factor
 using StableRNGs
@@ -7,7 +8,7 @@ using Statistics
 using StatsBase
 using Test
 
-sleepstudy = MixedModels.dataset(:sleepstudy)
+sleepstudy = MixedModelsDatasets.dataset(:sleepstudy)
 
 @testset "inflated BLUPs match estimated covariance" begin
     fms = [@formula(reaction ~ 1 + days + (1 + days | subj)),
@@ -48,7 +49,7 @@ end
     rng = StableRNG(42)
 
     # zero variance: nothing to inflate, so no rank warning
-    dyestuff2 = MixedModels.dataset(:dyestuff2)
+    dyestuff2 = MixedModelsDatasets.dataset(:dyestuff2)
     m = fit(MixedModel, @formula(yield ~ 1 + (1 | batch)), dyestuff2; progress=false)
     @test issingular(m)
     scalings = @test_logs inflation_factor(m)
@@ -57,7 +58,7 @@ end
     @test permutation(rng, 5, m; progress=false) isa MixedModelPermutation
 
     # BLUP covariance has lower rank than the estimated covariance
-    kb07 = MixedModels.dataset(:kb07)
+    kb07 = MixedModelsDatasets.dataset(:kb07)
     m = fit(MixedModel,
             @formula(rt_trunc ~ 1 + spkr * prec * load +
                                 (1 + spkr * prec * load | subj) + (1 | item)),
