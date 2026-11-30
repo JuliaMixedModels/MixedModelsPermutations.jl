@@ -122,20 +122,19 @@ function olsranef(model::LinearMixedModel{T}, fixef_res, ::Val{:inflated_identit
 end
 
 """
-    MixedModels.residuals(model::LinearMixedModel, blups)
+    model_residuals(model::LinearMixedModel, blups)
 
-Compute the residuals of a mixed model, **ignoring blups**.
+Compute the residuals of a mixed model, **ignoring `blups`**.
 
-This a convenience function to allow [`nonparametricboostrap`](@ref) and
-[`permutation`](@ref) to always assume that the keyword argument
-`residual_method` is a two-argument method.
+This is equivalent to `residuals(model)` and exists so that it can be passed as
+the two-argument `residual_method` to [`nonparametricbootstrap`](@ref) and
+[`permutation`](@ref).
 
-!!! warning
-    This method is currently being pirated from MixedModels.jl and will
-    probably be renamed or removed in a future release.
+See also [`residuals_from_blups`](@ref).
 """
-MixedModels.residuals(model::LinearMixedModel, blups::Vector) = residuals(model)
-# XXX This is kinda type piracy, if it weren't developed by one of the MixedModels.jl devs....
+function model_residuals(model::LinearMixedModel, blups)
+    return residuals(model)
+end
 
 """
 

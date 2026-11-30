@@ -1,10 +1,13 @@
 """
     nonparametricbootstrap([rng::AbstractRNG,] nsamp::Integer, m::LinearMixedModel;
-                           use_threads=false, blup_method=ranef, β=coef(morig))
+                           progress=true, β=coef(morig),
+                           residual_method=residuals_from_blups,
+                           blup_method=ranef,
+                           inflation_method=inflation_factor)
 
 Perform `nsamp` nonparametric bootstrap replication fits of `m`, returning a `MixedModelBootstrap`.
 
-The default random number generator is `Random.GLOBAL_RNG`.
+The default random number generator is `Random.default_rng()`.
 
 `GeneralizedLinearMixedModel` is currently unsupported.
 
@@ -71,13 +74,13 @@ function nonparametricbootstrap(rng::AbstractRNG,
                                convert(Vector{Union{LowerTriangular{T},Diagonal{T}}},
                                        deepcopy(morig.λ)),
                                getfield.(morig.reterms, :inds),
-                               copy(morig.optsum.lowerbd),
+                               T.(MixedModels.lowerbd(morig)),
                                NamedTuple{Symbol.(fnames(morig))}(map(t -> (t.cnames...,),
                                                                       morig.reterms)))
 end
 
 function nonparametricbootstrap(nsamp::Integer, m::LinearMixedModel, args...; kwargs...)
-    return nonparametricbootstrap(Random.GLOBAL_RNG, nsamp, m, args...; kwargs...)
+    return nonparametricbootstrap(Random.default_rng(), nsamp, m, args...; kwargs...)
 end
 
 function nonparametricbootstrap(rng::AbstractRNG, n::Integer,
@@ -86,12 +89,12 @@ function nonparametricbootstrap(rng::AbstractRNG, n::Integer,
 end
 
 function resample!(model::LinearMixedModel, args...; kwargs...)
-    return resample!(Random.GLOBAL_RNG, model, args...; kwargs...)
+    return resample!(Random.default_rng(), model, args...; kwargs...)
 end
 
 """
     resample!([rng::AbstractRNG,] model::LinearMixedModel;
-              β=coef(model), blups=ranef(model), resids=residuals(model,blups)
+              β=coef(model), blups=ranef(model), resids=model_residuals(model, blups)
               scalings=inflation_factor(model))
 
 Simulate and install a new response using resampling at the observational and group level.
@@ -131,7 +134,7 @@ https://doi.org/10.1111/1467-9876.00415
 function resample!(rng::AbstractRNG, model::LinearMixedModel{T};
                    β=coef(model),
                    blups=ranef(model),
-                   resids=residuals(model, blups),
+                   resids=model_residuals(model, blups),
                    scalings=inflation_factor(model)) where {T}
     reterms = model.reterms
     y = response(model) # we are now modifying the model
@@ -142,17 +145,17 @@ function resample!(rng::AbstractRNG, model::LinearMixedModel{T};
     # inflate these to be on the same scale as the empirical variation instead of the MLE
     y .*= last(scalings)
 
-    for (inflation, re, trm) in zip(scalings[2:end], blups, reterms)
-        npreds, ngrps = size(re)
+    # scalings contains one inflation factor per RE term, followed by the
+    # residual inflation factor, so zip truncates to the RE terms
+    for (inflation, re, trm) in zip(scalings, blups, reterms)
+        ngrps = size(re, 2)
         # sampling with replacement
         samp = sample(rng, 1:ngrps, ngrps; replace=true)
-        # allocate now to avoid allocating later
-        # while taking advantage of LowerTriangular lmul!
-        newre = re[:, samp]
+        newre = @view re[:, samp]
 
         # this just multiplies the Z matrices by the BLUPs
         # and add that to y
-        mul!(y, trm, lmul!(inflation, newre), one(T), one(T))
+        mul!(y, trm, inflation * newre, one(T), one(T))
         # XXX inflation is resampling invariant -- should we move it out?
     end
 

@@ -1,5 +1,6 @@
 using DataFrames
 using MixedModels
+using MixedModelsDatasets
 using MixedModelsPermutations
 using MixedModelsPermutations: permute!
 using StableRNGs
@@ -9,7 +10,7 @@ using Test
 isdefined(@__MODULE__, :io) || const io = IOBuffer()
 
 @testset "LMM" begin
-    sleepstudy = MixedModels.dataset(:sleepstudy)
+    sleepstudy = MixedModelsDatasets.dataset(:sleepstudy)
     m1 = fit(MixedModel, @formula(reaction ~ 1 + days + (1 + days | subj)), sleepstudy;
              progress=false)
     rm1 = permute!(StableRNG(42), deepcopy(m1); residual_permutation=:signflip)
@@ -75,7 +76,7 @@ isdefined(@__MODULE__, :io) || const io = IOBuffer()
 end
 
 @testset "GLMM" begin
-    cbpp = MixedModels.dataset(:cbpp)
+    cbpp = MixedModelsDatasets.dataset(:cbpp)
     gm1 = fit(MixedModel, @formula((incid / hsz) ~ 1 + period + (1 | herd)),
               cbpp, Binomial(); wts=cbpp.hsz, fast=true, progress=false)
 

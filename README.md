@@ -14,21 +14,20 @@
 [docs-stable-url]: https://JuliaMixedModels.github.io/MixedModelsPermutations.jl/stable
 
 
-`MixedModelsPermutations.jl` is a Julia package providing permutation and other resampling-based methods for[`MixedModels.jl`](https://juliastats.org/MixedModels.jl/stable/).
+`MixedModelsPermutations.jl` is a Julia package providing permutation and other resampling-based methods for [`MixedModels.jl`](https://juliastats.org/MixedModels.jl/stable/).
 
 This package is alpha software in early development and results may not be accurate.
 Nonetheless, it is registered in the Julia General Registry.
 You can install it like this:
 ```julia
 julia>]
-pkg> add MixedModelsPermutations.jl
+pkg> add MixedModelsPermutations
 ```
 
-To get the bleeding edge development version, you can install like this:
-You can install it like this:
+To get the bleeding edge development version, you can install it like this:
 ```julia
 julia>]
-pkg> add MixedModelsPermutations.jl#main
+pkg> add MixedModelsPermutations#main
 ```
 
 If you find inaccurate results, please try the development version to see if the underlying problem has already been fixed before filing an issue.

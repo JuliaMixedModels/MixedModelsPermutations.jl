@@ -13,17 +13,16 @@ using Tables
 
 using MixedModels: MixedModelBootstrap
 using MixedModels: fixef!, stderror!
-using MixedModels: getθ!, updateL! # setθ! is imported for extending
+using MixedModels: getθ!, setθ!, updateL!
 using MixedModels: replicate
 
-import MixedModels: allpars, coefpvalues, issingular, setθ!, tidyβ, tidyσs, residuals
-
 export MixedModelPermutation,
+       model_residuals,
        nonparametricbootstrap,
        olsranef,
        permutation,
        permutationtest,
-       residuals
+       residuals_from_blups
 
 include("mixedmodelpermutation.jl")
 include("inflation.jl")
