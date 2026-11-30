@@ -13,6 +13,10 @@ end
     include("ols.jl")
 end
 
+@testset "inflation" begin
+    include("inflation.jl")
+end
+
 @testset "Aqua" begin
     include("aqua.jl")
 end
