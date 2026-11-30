@@ -14,7 +14,7 @@ sleepstudy = MixedModels.dataset(:sleepstudy)
            @formula(reaction ~ 1 + (1 | days) + (1 | subj))]
     for f in fms
         m = fit(MixedModel, f, sleepstudy; progress=false)
-        scalings = inflation_factor(m)
+        scalings = @test_logs inflation_factor(m) # no rank warning
         @test length(scalings) == length(m.reterms) + 1
 
         for (A, re, λ) in zip(scalings, ranef(m), m.λ)
@@ -41,4 +41,31 @@ end
     rng = StableRNG(42)
     @test nonparametricbootstrap(rng, 10, m; progress=false) isa MixedModelBootstrap
     @test permutation(rng, 10, m; progress=false) isa MixedModelPermutation
+end
+
+@testset "singular fits" begin
+    # https://github.com/JuliaMixedModels/MixedModelsPermutations.jl/issues/19
+    rng = StableRNG(42)
+
+    # zero variance: nothing to inflate, so no rank warning
+    dyestuff2 = MixedModels.dataset(:dyestuff2)
+    m = fit(MixedModel, @formula(yield ~ 1 + (1 | batch)), dyestuff2; progress=false)
+    @test issingular(m)
+    scalings = @test_logs inflation_factor(m)
+    @test all(x -> all(isfinite, x), scalings)
+    @test nonparametricbootstrap(rng, 5, m; progress=false) isa MixedModelBootstrap
+    @test permutation(rng, 5, m; progress=false) isa MixedModelPermutation
+
+    # BLUP covariance has lower rank than the estimated covariance
+    kb07 = MixedModels.dataset(:kb07)
+    m = fit(MixedModel,
+            @formula(rt_trunc ~ 1 + spkr * prec * load +
+                                (1 + spkr * prec * load | subj) + (1 | item)),
+            kb07; progress=false)
+    @test issingular(m)
+    scalings = @test_logs (:warn, r"rank") inflation_factor(m)
+    @test all(x -> all(isfinite, x), scalings)
+    bs = @test_logs (:warn, r"rank") match_mode = :any nonparametricbootstrap(rng, 2, m;
+                                                                              progress=false)
+    @test bs isa MixedModelBootstrap
 end
