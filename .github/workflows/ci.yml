@@ -21,7 +21,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        julia: ["1.10", "1"]
+        julia: 
+          - "min"
+          - "1"
         os: [ubuntu-latest] # macos-10.15, windows-2019, macOS-14
     steps:
       - name: Checkout
@@ -45,5 +47,5 @@ jobs:
       - name: Coverage Upload
         uses: codecov/codecov-action@v7
         with:
-          file: lcov.info
+          files: lcov.info
           token: ${{ secrets.CODECOV_TOKEN }}
