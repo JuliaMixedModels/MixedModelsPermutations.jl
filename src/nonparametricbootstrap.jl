@@ -74,7 +74,7 @@ function nonparametricbootstrap(rng::AbstractRNG,
                                convert(Vector{Union{LowerTriangular{T},Diagonal{T}}},
                                        deepcopy(morig.λ)),
                                getfield.(morig.reterms, :inds),
-                               copy(morig.optsum.lowerbd),
+                               T.(MixedModels.lowerbd(morig)),
                                NamedTuple{Symbol.(fnames(morig))}(map(t -> (t.cnames...,),
                                                                       morig.reterms)))
 end
@@ -94,7 +94,7 @@ end
 
 """
     resample!([rng::AbstractRNG,] model::LinearMixedModel;
-              β=coef(model), blups=ranef(model), resids=residuals(model,blups)
+              β=coef(model), blups=ranef(model), resids=model_residuals(model, blups)
               scalings=inflation_factor(model))
 
 Simulate and install a new response using resampling at the observational and group level.
@@ -134,7 +134,7 @@ https://doi.org/10.1111/1467-9876.00415
 function resample!(rng::AbstractRNG, model::LinearMixedModel{T};
                    β=coef(model),
                    blups=ranef(model),
-                   resids=residuals(model, blups),
+                   resids=model_residuals(model, blups),
                    scalings=inflation_factor(model)) where {T}
     reterms = model.reterms
     y = response(model) # we are now modifying the model
