@@ -73,6 +73,7 @@ No linear map can restore variance in directions where the BLUPs have none,
 so in this case the inflated BLUPs cannot reproduce the estimated covariance.
 """
 function _check_inflation_rank(fname, λmle, cov_emp; rtol=sqrt(eps(eltype(cov_emp))))
+    # XXX Can we take advantage of structure to make the rank check more efficient?
     rank_mle = rank(Matrix(λmle); rtol)
     rank_emp = rank(Symmetric(cov_emp); rtol)
     if rank_emp < rank_mle
