@@ -24,6 +24,13 @@ matches the estimated covariance. For the observation level, the factor is the
 ratio of the estimated residual standard deviation to the empirical standard
 deviation of the residuals.
 
+!!! warning
+    For singular or nearly singular fits, the empirical covariance matrix of the
+    BLUPs can have lower rank than the estimated covariance matrix. No inflation
+    factor can then restore the missing variance and a warning is emitted. A
+    rank-deficient empirical covariance matrix is nudged to full rank so that a
+    factor can still be computed.
+
 # Reference
 Carpenter, J.R., Goldstein, H. and Rasbash, J. (2003).
 A novel bootstrap procedure for assessing the relationship between class size and achievement.
@@ -33,10 +40,11 @@ https://doi.org/10.1111/1467-9876.00415
 function inflation_factor(m::LinearMixedModel, blups=ranef(m), resids=residuals(m))
     σ = sdest(m)
     σres = std(resids; corrected=false)
-    inflation = map(zip(m.reterms, blups)) do (trm, re)
+    inflation = map(zip(m.reterms, blups, fnames(m))) do (trm, re, fname)
         λmle = trm.λ * σ                              # L_R in CGR
 
         cov_emp = StatsBase.cov(re'; corrected=false)
+        _check_inflation_rank(fname, λmle, cov_emp)
 
         chol = cholesky(cov_emp, RowMaximum(); check=false, tol=10^-5)
 
@@ -53,4 +61,26 @@ function inflation_factor(m::LinearMixedModel, blups=ranef(m), resids=residuals(
         return Matrix(λmle) / λemp
     end
     return [inflation; σ / σres]
+end
+
+"""
+    _check_inflation_rank(fname, λmle, cov_emp; rtol=sqrt(eps(eltype(cov_emp))))
+
+Warn if the empirical covariance of the BLUPs has lower rank than the estimated
+covariance of the random effects.
+
+No linear map can restore variance in directions where the BLUPs have none,
+so in this case the inflated BLUPs cannot reproduce the estimated covariance.
+"""
+function _check_inflation_rank(fname, λmle, cov_emp; rtol=sqrt(eps(eltype(cov_emp))))
+    rank_mle = rank(Matrix(λmle); rtol)
+    rank_emp = rank(Symmetric(cov_emp); rtol)
+    if rank_emp < rank_mle
+        @warn "The empirical covariance of the BLUPs for $(fname) has rank " *
+              "$(rank_emp), less than the rank $(rank_mle) of the estimated " *
+              "covariance. The inflated BLUPs cannot reproduce the estimated " *
+              "covariance, so resampling will underestimate some variance " *
+              "components. Consider simplifying the random-effects structure."
+    end
+    return nothing
 end
