@@ -1,10 +1,13 @@
 """
     nonparametricbootstrap([rng::AbstractRNG,] nsamp::Integer, m::LinearMixedModel;
-                           use_threads=false, blup_method=ranef, β=coef(morig))
+                           progress=true, β=coef(morig),
+                           residual_method=residuals_from_blups,
+                           blup_method=ranef,
+                           inflation_method=inflation_factor)
 
 Perform `nsamp` nonparametric bootstrap replication fits of `m`, returning a `MixedModelBootstrap`.
 
-The default random number generator is `Random.GLOBAL_RNG`.
+The default random number generator is `Random.default_rng()`.
 
 `GeneralizedLinearMixedModel` is currently unsupported.
 
@@ -77,7 +80,7 @@ function nonparametricbootstrap(rng::AbstractRNG,
 end
 
 function nonparametricbootstrap(nsamp::Integer, m::LinearMixedModel, args...; kwargs...)
-    return nonparametricbootstrap(Random.GLOBAL_RNG, nsamp, m, args...; kwargs...)
+    return nonparametricbootstrap(Random.default_rng(), nsamp, m, args...; kwargs...)
 end
 
 function nonparametricbootstrap(rng::AbstractRNG, n::Integer,
@@ -86,7 +89,7 @@ function nonparametricbootstrap(rng::AbstractRNG, n::Integer,
 end
 
 function resample!(model::LinearMixedModel, args...; kwargs...)
-    return resample!(Random.GLOBAL_RNG, model, args...; kwargs...)
+    return resample!(Random.default_rng(), model, args...; kwargs...)
 end
 
 """

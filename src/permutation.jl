@@ -5,15 +5,16 @@ using Statistics
 
 """
     permutation([rng::AbstractRNG,] nsamp::Integer, m::LinearMixedModel;
-                use_threads::Bool=false,
+                progress=true,
                 β=zeros(length(coef(morig))),
                 residual_permutation=:signflip,
                 blup_method=ranef,
-                residual_method=residuals)
+                residual_method=residuals,
+                inflation_method=inflation_factor)
 
-Perform `nsamp` nonparametric bootstrap replication fits of `m`, returning a `MixedModelBootstrap`.
+Perform `nsamp` permutation replication fits of `m`, returning a `MixedModelPermutation`.
 
-The default random number generator is `Random.GLOBAL_RNG`.
+The default random number generator is `Random.default_rng()`.
 
 `GeneralizedLinearMixedModel` is currently unsupported.
 
@@ -43,8 +44,8 @@ the second argument, but you can simply not use it in your function.
 residuals computed by `residual_method`) for computing the inflation factor passed onto [`permute!`](@ref).
 
 Generally, permutations are used to test a particular (null) hypothesis. This
-hypothesis is specified via by setting `β` argument to match the hypothesis. For
-example, the null hypothesis that the first coefficient is zero would expressed as
+hypothesis is specified by setting `β` argument to match the hypothesis. For
+example, the null hypothesis that the first coefficient is zero would be expressed as
 
 ```julialang
 julia> hypothesis = coef(model);
@@ -118,7 +119,7 @@ function permutation(rng::AbstractRNG,
 end
 
 function permutation(nsamp::Integer, m::LinearMixedModel, args...; kwargs...)
-    return permutation(Random.GLOBAL_RNG, nsamp, m, args...; kwargs...)
+    return permutation(Random.default_rng(), nsamp, m, args...; kwargs...)
 end
 
 function permutation(::AbstractRNG, ::Integer, ::GeneralizedLinearMixedModel; kwargs...)
@@ -126,7 +127,7 @@ function permutation(::AbstractRNG, ::Integer, ::GeneralizedLinearMixedModel; kw
 end
 
 function permute!(model::LinearMixedModel, args...; kwargs...)
-    return permute!(Random.GLOBAL_RNG, model, args...; kwargs...)
+    return permute!(Random.default_rng(), model, args...; kwargs...)
 end
 
 """
@@ -141,8 +142,8 @@ Simulate and install a new response via permutation of the residuals
 at the observational level and sign-flipping of the conditional modes at group level.
 
 Generally, permutations are used to test a particular (null) hypothesis. This
-hypothesis is specified via by setting `β` argument to match the hypothesis. For
-example, the null hypothesis that the first coefficient is zero would expressed as
+hypothesis is specified by setting `β` argument to match the hypothesis. For
+example, the null hypothesis that the first coefficient is zero would be expressed as
 
 ```julialang
 julia> hypothesis = coef(model);
@@ -239,19 +240,24 @@ function permute!(rng::AbstractRNG, model::LinearMixedModel{T};
 end
 
 """
-    permutationtest(perm::MixedModelPermutation, model, type=:greater)
+    permutationtest(perm::MixedModelPermutation, model;
+                    type::Symbol=:twosided, β=zeros(length(coef(model))), statistic=:z)
 
-Perform a permutation using the already computed permutation and given the observed values.
+Perform a permutation test using the already computed permutation and the observed values from `model`.
 
 The `type` parameter specifies use of a two-sided test (`:twosided`) or the directionality of a one-sided test
 (either `:lesser` or `:greater`, depending on the hypothesized difference to the null hypothesis).
 
+The `statistic` parameter specifies whether the test is performed on the
+``z``-statistics (`:z`) or on the coefficients (`:β`). For two-sided tests on the
+coefficients, `β` should be the null hypothesis used to generate `perm`, so that
+the null distribution can be centered before taking absolute values.
+
 See also [`permutation`](@ref).
 
 To account for finite permutations, we implemented the conservative method from Phipson & Smyth 2010:
- Permutation P-values Should Never Be Zero:Calculating Exact P-values When Permutations Are Randomly Drawn
- http://www.statsci.org/webguide/smyth/pubs/permp.pdf 
-
+ Permutation P-values Should Never Be Zero: Calculating Exact P-values When Permutations Are Randomly Drawn
+ http://www.statsci.org/webguide/smyth/pubs/permp.pdf
 """
 function permutationtest(perm::MixedModelPermutation, model; type::Symbol=:twosided,
                          β::AbstractVector=zeros(length(coef(model))), statistic=:z)

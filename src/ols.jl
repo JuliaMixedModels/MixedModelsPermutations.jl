@@ -126,7 +126,7 @@ end
 
 Compute the residuals of a mixed model, **ignoring blups**.
 
-This a convenience function to allow [`nonparametricboostrap`](@ref) and
+This a convenience function to allow [`nonparametricbootstrap`](@ref) and
 [`permutation`](@ref) to always assume that the keyword argument
 `residual_method` is a two-argument method.
 
