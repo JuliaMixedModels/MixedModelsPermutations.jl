@@ -145,17 +145,17 @@ function resample!(rng::AbstractRNG, model::LinearMixedModel{T};
     # inflate these to be on the same scale as the empirical variation instead of the MLE
     y .*= last(scalings)
 
-    for (inflation, re, trm) in zip(scalings[2:end], blups, reterms)
-        npreds, ngrps = size(re)
+    # scalings contains one inflation factor per RE term, followed by the
+    # residual inflation factor, so zip truncates to the RE terms
+    for (inflation, re, trm) in zip(scalings, blups, reterms)
+        ngrps = size(re, 2)
         # sampling with replacement
         samp = sample(rng, 1:ngrps, ngrps; replace=true)
-        # allocate now to avoid allocating later
-        # while taking advantage of LowerTriangular lmul!
         newre = re[:, samp]
 
         # this just multiplies the Z matrices by the BLUPs
         # and add that to y
-        mul!(y, trm, lmul!(inflation, newre), one(T), one(T))
+        mul!(y, trm, inflation * newre, one(T), one(T))
         # XXX inflation is resampling invariant -- should we move it out?
     end
 
