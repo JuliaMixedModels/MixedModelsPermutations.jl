@@ -151,7 +151,7 @@ function resample!(rng::AbstractRNG, model::LinearMixedModel{T};
         ngrps = size(re, 2)
         # sampling with replacement
         samp = sample(rng, 1:ngrps, ngrps; replace=true)
-        newre = re[:, samp]
+        newre = @view re[:, samp]
 
         # this just multiplies the Z matrices by the BLUPs
         # and add that to y
