@@ -12,3 +12,7 @@ end
 @testset "ols" begin
     include("ols.jl")
 end
+
+@testset "Aqua" begin
+    include("aqua.jl")
+end
