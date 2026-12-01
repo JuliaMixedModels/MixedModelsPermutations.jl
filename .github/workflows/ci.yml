@@ -27,25 +27,27 @@ jobs:
         os: [ubuntu-latest] # macos-10.15, windows-2019, macOS-14
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - name: Julia Setup
-        uses: julia-actions/setup-julia@v3
+        uses: julia-actions/setup-julia@v3.0.3
         with:
           version: ${{ matrix.julia }}
       - name: Cache
-        uses: julia-actions/cache@v3
+        uses: julia-actions/cache@v3.5.0
         with:
           cache-compiled: "true"
       - name: Build
-        uses: julia-actions/julia-buildpkg@v1
+        uses: julia-actions/julia-buildpkg@v1.7.0
       - name: Test
-        uses: julia-actions/julia-runtest@v1
+        uses: julia-actions/julia-runtest@v1.13.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Coverage Process
-        uses: julia-actions/julia-processcoverage@v1
+        uses: julia-actions/julia-processcoverage@v1.2.2
       - name: Coverage Upload
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@v7.1.1
         with:
           files: lcov.info
           token: ${{ secrets.CODECOV_TOKEN }}
