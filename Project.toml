@@ -20,6 +20,7 @@ Aqua = "0.8"
 BlockDiagonals = "0.1.18, 0.2"
 DataFrames = "1"
 LinearAlgebra = "1"
+Logging = "1"
 MixedModels = "4.22, 5"
 MixedModelsDatasets = "0.1, 0.2"
 MixedModelsSim = "0.2.12"
@@ -37,10 +38,11 @@ julia = "1.10"
 [extras]
 Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
 DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
+Logging = "56ddb016-857b-54e1-b83d-db4d58db5568"
 MixedModelsDatasets = "7e9fb7ac-9f67-43bf-b2c8-96ba0796cbb6"
 MixedModelsSim = "d5ae56c5-23ca-4a1f-b505-9fc4796fc1fe"
 StableRNGs = "860ef19b-820b-49d6-a774-d7a799459cd3"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Aqua", "Test", "DataFrames", "MixedModelsDatasets", "MixedModelsSim", "StableRNGs"]
+test = ["Aqua", "Test", "DataFrames", "Logging", "MixedModelsDatasets", "MixedModelsSim", "StableRNGs"]
