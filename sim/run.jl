@@ -3,7 +3,7 @@
 #   julia --project=sim -t auto sim/run.jl --task 1 [options]
 #
 # Options:
-#   --task N       task 1–6 (required)
+#   --task N       task 1–7 (required)
 #   --cells A:B    run only cells A to B (default: all)
 #   --reduced      100 replicates and 200 permutations per cell
 #   --nrep N       replicates per cell (overrides --reduced)

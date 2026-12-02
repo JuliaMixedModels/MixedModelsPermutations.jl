@@ -7,7 +7,6 @@
 
 const ALPHA = 0.05
 const SIDES = (:twosided, :lesser, :greater)
-const CONDITION = "condition: B"
 
 function result_row(coefname, statistic, side, pval)
     return (; coefname=String(coefname), statistic=String(statistic),
@@ -32,12 +31,15 @@ end
 """
     run_permutation(rng, c, m, dat)
 
-Permutation test of the `condition` effect under H₀: β_condition = 0, with the intercept fixed at its estimate.
+Permutation test under H₀: the coefficients `FORMULAS[c.formula].tested` are zero, and the others are fixed at their estimates.
+For the LMMPerm designs this tests β_condition = 0; for the #2 designs it tests all slopes jointly (or the intercept for `g1`).
 Reports two-sided and one-sided p-values for both the `β` and the `z` statistic.
 """
 function run_permutation(rng::AbstractRNG, c, m, dat)
     H0 = coef(m)
-    H0[findfirst(==(CONDITION), coefnames(m))] = 0
+    for name in FORMULAS[c.formula].tested
+        H0[findfirst(==(name), coefnames(m))] = 0
+    end
     blup_method = c.blup == :ranef ? ranef : olsranef
     inflation_method = c.inflation == :cgr ? inflation_factor : no_inflation
     perm = permutation(rng, c.nperm, m;
@@ -99,6 +101,8 @@ end
 Likelihood-ratio test of the `condition` effect against `FORMULAS[c.formula].reduced`, both fit with ML.
 """
 function run_lrt(rng::AbstractRNG, c, m, dat)
+    isnothing(FORMULAS[c.formula].reduced) &&
+        error("no reduced model for formula $(c.formula)")
     full = c.reml ? fit_analysis(c, dat; REML=false) : m
     reduced = fit_analysis(c, dat; formula=FORMULAS[c.formula].reduced, REML=false)
     lrt = MixedModels.likelihoodratiotest(reduced, full)

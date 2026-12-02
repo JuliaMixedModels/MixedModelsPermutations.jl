@@ -13,20 +13,29 @@ using Distributions: TDist, cdf, ccdf
 # R is single-threaded and RCall is not thread-safe
 const R_LOCK = ReentrantLock()
 
+# lme4 coefficient names → MixedModels coefficient names
+const R_COEFNAMES = Dict("conditionB" => PermSim.CONDITION,
+                         "cB" => PermSim.CONDITION,
+                         "cB:cont" => "condition: B & cont")
+
 function kenwardroger(c, dat)
-    rdat = dat[:, [:subj, :item, :condition, :cB, :dv]]
+    cols = [:subj, :item, :condition, :cB, :dv]
+    hasproperty(dat, :cont) && push!(cols, :cont)
+    rdat = dat[:, cols]
     f = PermSim.FORMULAS[c.formula].lme4
     tval, df, rnames = lock(R_LOCK) do
         R"""
         m <- lmerTest::lmer(as.formula($f), data = $rdat, REML = TRUE)
         s <- coef(summary(m, ddf = "Kenward-Roger"))
         """
-        return (rcopy(R"s[, 't value']"),
-                rcopy(R"s[, 'df']"), rcopy(R"rownames(s)"))
+        # explicit vector types: with a single coefficient, R returns scalars
+        return (rcopy(Vector{Float64}, R"s[, 't value']"),
+                rcopy(Vector{Float64}, R"s[, 'df']"),
+                rcopy(Vector{String}, R"rownames(s)"))
     end
     rows = NamedTuple[]
     for (name, t, ν) in zip(rnames, tval, df)
-        name = name == "conditionB" ? PermSim.CONDITION : name
+        name = get(R_COEFNAMES, name, name)
         d = TDist(ν)
         push!(rows, PermSim.result_row(name, :kenwardroger, :twosided, 2 * ccdf(d, abs(t))))
         push!(rows, PermSim.result_row(name, :kenwardroger, :lesser, cdf(d, t)))

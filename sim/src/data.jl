@@ -20,6 +20,7 @@ Return a `DataFrame` with the crossed subject × item × condition design of cel
 - `:subject`: subject `s` of `n` keeps a random `⌊s/n⌋` fraction of its observations, so the last subject keeps all of them.
 - `:trial`: a random 20% of the `condition == "B"` observations are removed.
 
+For the `:catcont` designs (#2), a standard-normal continuous predictor `cont` is added, drawn independently for every observation.
 The `dv` column contains standard-normal noise from `simdat_crossed` and is replaced by [`simulate_response`](@ref).
 """
 function simulate_design(rng::AbstractRNG, c)
@@ -48,7 +49,11 @@ function simulate_design(rng::AbstractRNG, c)
     else
         throw(ArgumentError("unknown imbalance $(c.imbalance)"))
     end
-    return dat[keep, :]
+    dat = dat[keep, :]
+    if FORMULAS[c.formula].design == :catcont
+        dat.cont = randn(rng, nrow(dat))
+    end
+    return dat
 end
 
 """
@@ -73,14 +78,18 @@ end
 """
     simulate_response(rng, c, dat)
 
-Simulate a response for the design `dat` from the maximal crossed model [`GEN_FORMULA`](@ref), with fixed effects `c.β`, residual standard deviation `c.σ` and random-effect standard deviations `c.σ .* c.σ_subj` and `c.σ .* c.σ_item` (uncorrelated).
+Simulate a response for the design `dat` from the maximal crossed model ([`GEN_FORMULA`](@ref) or, for the `:catcont` designs, [`GEN_FORMULA_CATCONT`](@ref)), with fixed effects `c.β`, residual standard deviation `c.σ` and random-effect standard deviations `c.σ .* c.σ_subj` and `c.σ .* c.σ_item`.
+The subject random effects have correlation `c.ρ_subj`; the item random effects are uncorrelated.
 """
 function simulate_response(rng::AbstractRNG, c, dat)
-    gen = LinearMixedModel(GEN_FORMULA, dat; contrasts=CONTRASTS)
+    form = FORMULAS[c.formula].design == :catcont ? GEN_FORMULA_CATCONT : GEN_FORMULA
+    gen = LinearMixedModel(form, dat; contrasts=CONTRASTS)
     σsim = c.errors == :normal ? c.σ : NONNORMAL_σ
     # create_re takes standard deviations relative to the residual σ
     scale = c.σ / σsim
-    θ = createθ(gen; subj=create_re((scale .* c.σ_subj)...),
+    k = length(c.σ_subj)
+    corrmat = [i == j ? 1.0 : c.ρ_subj for i in 1:k, j in 1:k]
+    θ = createθ(gen; subj=create_re((scale .* c.σ_subj)...; corrmat),
                 item=create_re((scale .* c.σ_item)...))
     simulate!(rng, gen; β=collect(c.β), σ=σsim, θ)
     y = copy(response(gen))

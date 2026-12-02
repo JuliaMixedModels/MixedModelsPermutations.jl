@@ -23,11 +23,12 @@ using StableRNGs
 using MixedModelsPermutations: inflation_factor
 using MixedModelsSim: createθ
 
-export task_grid, run_cell, run_task, flatten_cell
+export task_grid, run_cell, run_task, flatten_cell, summarise_task
 
 include("grid.jl")
 include("data.jl")
 include("methods.jl")
 include("runner.jl")
+include("summarise.jl")
 
 end # module
